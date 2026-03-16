@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { addDays, addWeeks, format } from 'date-fns';
+import { addDays, format } from 'date-fns';
 import AllocationChart from './AllocationChart';
 import HoldingCard from './HoldingCard';
 import SkeletonCard from './SkeletonCard';
@@ -7,6 +7,8 @@ import OnboardingModal from './OnboardingModal';
 import DeepDiveModal from './DeepDiveModal';
 import CompareMode from './CompareMode';
 import SavedPortfolios from './SavedPortfolios';
+import AccountsModal from './AccountsModal';
+import DCAStrategy from './DCAStrategy';
 
 function getNextContribution(cadence, lastPayday) {
   if (!lastPayday) return 'N/A';
@@ -20,8 +22,13 @@ function getNextContribution(cadence, lastPayday) {
   return format(next, 'MMM d, yyyy');
 }
 
-export default function Dashboard({ portfolio, profile, loading, error, onGenerate, onUpdateProfile, savedPortfolios, onLoadSaved }) {
+export default function Dashboard({
+  portfolio, profile, accounts, loading, error,
+  onGenerate, onUpdateProfile, onUpdateAccounts,
+  savedPortfolios, onLoadSaved,
+}) {
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showAccounts, setShowAccounts] = useState(false);
   const [deepDiveHolding, setDeepDiveHolding] = useState(null);
   const [showCompare, setShowCompare] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -32,6 +39,13 @@ export default function Dashboard({ portfolio, profile, loading, error, onGenera
     onGenerate(newProfile);
   };
 
+  const handleAccountsSave = (newAccounts) => {
+    onUpdateAccounts(newAccounts);
+    setShowAccounts(false);
+  };
+
+  const totalBalance = accounts.reduce((sum, a) => sum + (a.balance || 0), 0);
+
   return (
     <div className="min-h-screen bg-white flex">
       <div className="flex-1 min-w-0">
@@ -41,22 +55,31 @@ export default function Dashboard({ portfolio, profile, loading, error, onGenera
             <h1 className="font-heading text-xl font-extrabold tracking-tight">
               <span className="text-[var(--color-accent)]">Folio</span>
             </h1>
-            <button
-              onClick={() => setShowOnboarding(true)}
-              className="text-sm font-medium text-gray-600 hover:text-[var(--color-accent)] transition-colors cursor-pointer"
-            >
-              Customize Profile
-            </button>
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => setShowAccounts(true)}
+                className="text-sm font-medium text-gray-600 hover:text-[var(--color-accent)] transition-colors cursor-pointer"
+              >
+                My Accounts
+              </button>
+              <button
+                onClick={() => setShowOnboarding(true)}
+                className="text-sm font-medium text-gray-600 hover:text-[var(--color-accent)] transition-colors cursor-pointer"
+              >
+                Customize Profile
+              </button>
+            </div>
           </div>
         </header>
 
         <main className="max-w-6xl mx-auto px-4 md:px-6 py-6">
           {/* Summary Strip */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
             {[
               { label: 'Goal', value: profile.goal },
               { label: 'Timeline', value: `${profile.timeline} years` },
               { label: 'Risk Profile', value: profile.risk },
+              { label: 'Accounts', value: accounts.length > 0 ? `${accounts.length} · $${totalBalance.toLocaleString()}` : 'None' },
               { label: 'Next Contribution', value: getNextContribution(profile.cadence, profile.lastPayday) },
             ].map((item) => (
               <div key={item.label} className="bg-[var(--color-surface)] rounded-xl px-4 py-3 border border-[var(--color-border)]">
@@ -87,10 +110,15 @@ export default function Dashboard({ portfolio, profile, loading, error, onGenera
             </div>
           )}
 
+          {/* DCA Strategy */}
+          {!loading && (
+            <DCAStrategy profile={profile} accounts={accounts} portfolio={portfolio} />
+          )}
+
           {/* Allocation Chart */}
           {portfolio && !loading && (
             <div className="card-enter mb-6" style={{ animationDelay: '50ms' }}>
-              <h2 className="font-heading text-lg font-bold mb-3">Asset Allocation</h2>
+              <h2 className="font-heading text-lg font-bold mb-3">Target Allocation</h2>
               <AllocationChart holdings={portfolio.holdings} />
             </div>
           )}
@@ -112,6 +140,12 @@ export default function Dashboard({ portfolio, profile, loading, error, onGenera
               className="border border-[var(--color-border)] text-sm font-semibold px-5 py-2.5 rounded-xl hover:border-gray-300 transition-colors cursor-pointer disabled:opacity-60"
             >
               Compare Risk Profiles
+            </button>
+            <button
+              onClick={() => setShowAccounts(true)}
+              className="border border-[var(--color-border)] text-sm font-semibold px-5 py-2.5 rounded-xl hover:border-gray-300 transition-colors cursor-pointer"
+            >
+              Import Accounts
             </button>
           </div>
 
@@ -176,6 +210,13 @@ export default function Dashboard({ portfolio, profile, loading, error, onGenera
           profile={profile}
           onClose={() => setShowOnboarding(false)}
           onSubmit={handleProfileSubmit}
+        />
+      )}
+      {showAccounts && (
+        <AccountsModal
+          accounts={accounts}
+          onClose={() => setShowAccounts(false)}
+          onSave={handleAccountsSave}
         />
       )}
       {deepDiveHolding && (

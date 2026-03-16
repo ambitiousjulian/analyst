@@ -4,7 +4,55 @@ export const defaultProfile = {
   risk: 'Balanced',
   cadence: 'Biweekly',
   lastPayday: new Date().toISOString().split('T')[0],
+  contributionAmount: '500',
 };
+
+export const accountTypes = [
+  { value: 'taxable', label: 'Taxable Brokerage', desc: 'Standard investment account. No contribution limits. Capital gains taxed annually.' },
+  { value: 'roth_ira', label: 'Roth IRA', desc: 'After-tax contributions. Tax-free growth and withdrawals in retirement.' },
+  { value: 'traditional_ira', label: 'Traditional IRA', desc: 'Pre-tax contributions. Tax-deferred growth. Taxed on withdrawal.' },
+  { value: '401k', label: '401(k)', desc: 'Employer-sponsored. Pre-tax contributions. Often has employer match.' },
+  { value: 'roth_401k', label: 'Roth 401(k)', desc: 'After-tax employer-sponsored. Tax-free growth and qualified withdrawals.' },
+  { value: 'hsa', label: 'HSA', desc: 'Triple tax advantage. Pre-tax in, tax-free growth, tax-free out for medical.' },
+];
+
+export const seedAccounts = [
+  {
+    id: 'demo-taxable',
+    type: 'taxable',
+    label: 'Taxable Brokerage',
+    nickname: 'Main Brokerage',
+    balance: 45000,
+    holdings: [
+      { ticker: 'VOO', shares: 25, avgCost: 420.50 },
+      { ticker: 'MSFT', shares: 15, avgCost: 380.20 },
+      { ticker: 'AMZN', shares: 8, avgCost: 175.00 },
+    ],
+  },
+  {
+    id: 'demo-roth',
+    type: 'roth_ira',
+    label: 'Roth IRA',
+    nickname: 'Roth IRA',
+    balance: 28000,
+    holdings: [
+      { ticker: 'VTI', shares: 40, avgCost: 220.00 },
+      { ticker: 'VXUS', shares: 30, avgCost: 58.50 },
+      { ticker: 'BND', shares: 50, avgCost: 72.00 },
+    ],
+  },
+  {
+    id: 'demo-401k',
+    type: '401k',
+    label: '401(k)',
+    nickname: 'Work 401(k)',
+    balance: 62000,
+    holdings: [
+      { ticker: 'VFIAX', shares: 120, avgCost: 430.00 },
+      { ticker: 'VBTLX', shares: 80, avgCost: 10.20 },
+    ],
+  },
+];
 
 export const seedPortfolio = {
   marketContext:

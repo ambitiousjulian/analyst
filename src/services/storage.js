@@ -1,5 +1,6 @@
 const PORTFOLIOS_KEY = 'folio_saved_portfolios';
 const PROFILE_KEY = 'folio_user_profile';
+const ACCOUNTS_KEY = 'folio_accounts';
 
 export function savePortfolio(portfolio, profile) {
   const saved = getSavedPortfolios();
@@ -32,6 +33,19 @@ export function saveProfile(profile) {
 export function getProfile() {
   try {
     const raw = localStorage.getItem(PROFILE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveAccounts(accounts) {
+  localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+}
+
+export function getAccounts() {
+  try {
+    const raw = localStorage.getItem(ACCOUNTS_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;

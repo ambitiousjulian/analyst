@@ -17,6 +17,7 @@ export default function OnboardingModal({ profile, onClose, onSubmit }) {
     risk: profile.risk,
     cadence: profile.cadence,
     lastPayday: profile.lastPayday,
+    contributionAmount: profile.contributionAmount || '500',
   });
 
   const set = (key, val) => setForm((p) => ({ ...p, [key]: val }));
@@ -134,6 +135,14 @@ export default function OnboardingModal({ profile, onClose, onSubmit }) {
                 </button>
               ))}
             </div>
+            <label className="text-sm font-semibold text-gray-700 mb-2 block">Contribution Amount ($)</label>
+            <input
+              type="number"
+              value={form.contributionAmount}
+              onChange={(e) => set('contributionAmount', e.target.value)}
+              placeholder="e.g. 500"
+              className="w-full border border-[var(--color-border)] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--color-accent)] mb-4"
+            />
             <label className="text-sm font-semibold text-gray-700 mb-2 block">Last Payday</label>
             <input
               type="date"

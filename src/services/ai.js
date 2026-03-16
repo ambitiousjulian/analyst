@@ -36,25 +36,40 @@ Schema:
 
 const MODEL = 'claude-sonnet-4-20250514';
 
-function buildUserPrompt(profile) {
+function formatAccounts(accounts) {
+  if (!accounts || accounts.length === 0) return '';
+  const lines = accounts.map((a) => {
+    const holdings = a.holdings
+      .filter((h) => h.ticker)
+      .map((h) => `    ${h.ticker}: ${h.shares} shares @ $${h.avgCost} avg cost`)
+      .join('\n');
+    return `  - ${a.nickname || a.label} (${a.label}): $${(a.balance || 0).toLocaleString()} balance\n${holdings || '    (no holdings)'}`;
+  });
+  return `\n\nCurrent accounts and holdings:\n${lines.join('\n')}`;
+}
+
+function buildUserPrompt(profile, accounts) {
+  const accountsContext = formatAccounts(accounts);
   return `Generate a long-term investment portfolio for this investor profile:
 - Goal: ${profile.goal}
 - Timeline: ${profile.timeline} years
 - Risk Profile: ${profile.risk}
 - Contribution Cadence: ${profile.cadence}
-- Last Payday: ${profile.lastPayday}
+- Contribution Amount: $${profile.contributionAmount || 'not specified'} per contribution
+- Last Payday: ${profile.lastPayday}${accountsContext}
 
 Today's date: ${new Date().toISOString().split('T')[0]}
 
+${accounts && accounts.length > 0 ? 'Factor in the existing holdings across their accounts. Identify overlaps, gaps, and how the target portfolio should evolve from their current positions.' : ''}
 Return the portfolio as valid JSON matching the schema exactly.`;
 }
 
-export async function generatePortfolio(profile) {
+export async function generatePortfolio(profile, accounts) {
   const response = await client.messages.create({
     model: MODEL,
     max_tokens: 4096,
     system: SYSTEM_PROMPT,
-    messages: [{ role: 'user', content: buildUserPrompt(profile) }],
+    messages: [{ role: 'user', content: buildUserPrompt(profile, accounts) }],
   });
 
   const text = response.content[0].text;
@@ -129,4 +144,55 @@ export async function generateComparePortfolios(profile) {
   ]);
 
   return { conservative, aggressive };
+}
+
+export async function generateDCAStrategy(profile, accounts, portfolio) {
+  const accountsContext = formatAccounts(accounts);
+  const holdingsList = portfolio?.holdings?.map((h) => `${h.ticker} (${h.allocation}%)`).join(', ') || 'none';
+
+  const response = await client.messages.create({
+    model: MODEL,
+    max_tokens: 4096,
+    system: SYSTEM_PROMPT,
+    messages: [
+      {
+        role: 'user',
+        content: `I need a simple, actionable DCA (Dollar Cost Averaging) deployment plan.
+
+Investor profile:
+- Goal: ${profile.goal}
+- Timeline: ${profile.timeline} years
+- Risk Profile: ${profile.risk}
+- Contribution Cadence: ${profile.cadence}
+- Contribution Amount: $${profile.contributionAmount || '500'} per contribution
+- Last Payday: ${profile.lastPayday}
+${accountsContext}
+
+Target portfolio allocation: ${holdingsList}
+
+Today's date: ${new Date().toISOString().split('T')[0]}
+
+Give me a clear, no-nonsense DCA plan. Keep it simple — this is a long-term compounder, not a trading desk. For each account, tell me exactly where to deploy the next contribution and why. Factor in tax efficiency (e.g. tax-inefficient assets in tax-advantaged accounts, growth assets in Roth, etc.).
+
+Return ONLY valid JSON:
+{
+  "summary": "string — 2-3 sentence overview of the DCA strategy",
+  "cadenceNote": "string — when the next contribution window is and how much to deploy",
+  "accountPlans": [
+    {
+      "accountName": "string — nickname or label",
+      "accountType": "string — e.g. Roth IRA",
+      "deployAmount": "string — dollar amount to deploy this cycle, or null if no action",
+      "taxNote": "string or null — brief tax consideration for this account type",
+      "actions": ["string — specific buy instructions, e.g. 'Buy 2 shares of VOO ($840)'"]
+    }
+  ],
+  "rebalancingNotes": "string — any drift from target allocation and what to do about it"
+}`,
+      },
+    ],
+  });
+
+  const text = response.content[0].text;
+  return JSON.parse(text);
 }
